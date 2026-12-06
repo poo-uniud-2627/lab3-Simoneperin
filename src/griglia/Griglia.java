@@ -4,6 +4,7 @@ package griglia;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Iterator;
 
 /**
  * Una griglia di righe × colonne caselle, per qualunque tipo di valore T. Ogni casella è vuota o
@@ -12,7 +13,7 @@ import java.util.List;
  * IL PEZZO MANCANTE: i campi e i corpi dei metodi segnati «scrivete qui». I contratti sono nei commenti.
  * Non cambiate le intestazioni dei metodi (nome, parametri, tipo restituito) né quella della classe.
  */
-public class Griglia<T> {
+public class Griglia<T> implements Iterable<T> {
     // scrivete qui i campi che vi servono
 
     private final int righe;
@@ -36,6 +37,12 @@ public class Griglia<T> {
             this.caselle.add(null);   // ogni casella è null all'inizio
         }
 
+    }
+    
+    @Override 
+    public Iterator<T> iterator(){
+        Iterator<T> it = caselle.iterator();
+        return it;
     }
 
     /** Quante righe ha la griglia. */

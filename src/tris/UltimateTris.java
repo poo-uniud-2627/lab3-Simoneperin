@@ -22,37 +22,76 @@ import griglia.Griglia;   // vi servirà
  *    Se non resta nessuna mossa possibile e nessuno ha vinto, la partita finisce pari.
  */
 public class UltimateTris {
-    // scrivete qui i campi che vi servono: le caselle in una Griglia (un tris piccolo è una
-    // Griglia<Segno>, il tris grande una Griglia<Griglia<Segno>>), di chi è il turno, dove si è mandati
+    /** Il tris grande: nove tris piccoli, uno per casella. */
+    private final Griglia<Griglia<Segno>> grande;
+
+    /** Di chi è il turno. */
+    private Segno turno;
+
+    /** Il tris piccolo dove deve giocare chi ha il turno: riga e colonna nel tris grande.
+     *  -1 (tutti e due) vuol dire «dove si vuole» (all'inizio). Se quel tris piccolo è vinto o pieno,
+     *  vale la regola 4: si gioca in qualunque tris piccolo ancora aperto. */
+    private int mandatoRiga;
+    private int mandatoColonna;
 
     /** Una partita nuova: tutte le caselle vuote, tocca a X, si gioca dove si vuole. */
     public UltimateTris() {
-        // scrivete qui
+        grande = new Griglia<>(3, 3);
+        for (int r = 0; r < 3; r++) {
+            for (int c = 0; c < 3; c++) {
+                grande.metti(r, c, new Griglia<>(3, 3));
+            }
+        }
+        turno = Segno.X;
+        mandatoRiga = -1;
+        mandatoColonna = -1;
     }
 
     /** Chi deve giocare adesso: X o O. */
     public Segno getTurno() {
-        return null; // scrivete qui
+        return turno;
     }
 
     /** Il segno nella casella, o null se è vuota. Se uno dei numeri non è fra 0 e 2 lancia IllegalArgumentException. */
     public Segno get(int rigaGrande, int colonnaGrande, int riga, int colonna) {
-        return null; // scrivete qui
+        if (!sonoDentro(rigaGrande, colonnaGrande, riga, colonna)) {
+            throw new IllegalArgumentException("casella fuori dal tris");
+        }
+        return grande.get(rigaGrande, colonnaGrande).get(riga, colonna);
     }
 
     /** Chi ha vinto il tris piccolo (rigaGrande, colonnaGrande), o null se non l'ha vinto nessuno. Se fuori, IllegalArgumentException. */
     public Segno getVincitore(int rigaGrande, int colonnaGrande) {
-        return null; // scrivete qui
+        if (!dentro(rigaGrande) || !dentro(colonnaGrande)) {
+            throw new IllegalArgumentException("tris piccolo fuori dal tris grande");
+        }
+        return grande.get(rigaGrande, colonnaGrande).tris();
     }
 
     /** Chi ha vinto la partita, o null se non l'ha vinta nessuno (ancora, o perché è finita pari). */
     public Segno getVincitore() {
-        return null; // scrivete qui
+        // le otto linee del tris grande: tre righe, tre colonne, due diagonali
+        for (int i = 0; i < 3; i++) {
+            Segno s = linea(i, 0, i, 1, i, 2);          // riga i
+            if (s != null) return s;
+            s = linea(0, i, 1, i, 2, i);                // colonna i
+            if (s != null) return s;
+        }
+        Segno s = linea(0, 0, 1, 1, 2, 2);              // diagonale principale
+        if (s != null) return s;
+        return linea(0, 2, 1, 1, 2, 0);                 // altra diagonale
     }
 
     /** Vero se la partita è finita: qualcuno l'ha vinta, o non resta nessuna mossa possibile. */
     public boolean isFinita() {
-        return false; // scrivete qui
+        if (getVincitore() != null) return true;
+        // se esiste un tris piccolo aperto c'è almeno una mossa (o nel tris mandato, o in un altro)
+        for (int r = 0; r < 3; r++) {
+            for (int c = 0; c < 3; c++) {
+                if (aperto(r, c)) return false;
+            }
+        }
+        return true;
     }
 
     /**
@@ -61,7 +100,15 @@ public class UltimateTris {
      * (o uno qualunque non vinto e non pieno, se quello dove si è mandati è vinto o pieno).
      */
     public boolean isValida(int rigaGrande, int colonnaGrande, int riga, int colonna) {
-        return false; // scrivete qui
+        // prima i numeri: get della griglia con numeri fuori lancia
+        if (!sonoDentro(rigaGrande, colonnaGrande, riga, colonna)) return false;
+        if (isFinita()) return false;
+        if (!aperto(rigaGrande, colonnaGrande)) return false;                       // vinto o pieno
+        if (grande.get(rigaGrande, colonnaGrande).get(riga, colonna) != null) return false; // casella piena
+        if (mandatoRiga >= 0 && aperto(mandatoRiga, mandatoColonna)) {              // regola 2
+            return rigaGrande == mandatoRiga && colonnaGrande == mandatoColonna;
+        }
+        return true;                                                                // prima mossa o regola 4
     }
 
     /**
@@ -69,6 +116,41 @@ public class UltimateTris {
      * Se la mossa non è valida (isValida è falso) lancia IllegalArgumentException, e la partita non cambia.
      */
     public void gioca(int rigaGrande, int colonnaGrande, int riga, int colonna) {
-        // scrivete qui
+        if (!isValida(rigaGrande, colonnaGrande, riga, colonna)) {
+            throw new IllegalArgumentException("mossa non valida");
+        }
+        grande.get(rigaGrande, colonnaGrande).metti(riga, colonna, turno);
+        mandatoRiga = riga;
+        mandatoColonna = colonna;
+        turno = (turno == Segno.X) ? Segno.O : Segno.X;
+    }
+
+    // ---- metodi di aiuto ----
+
+    private static boolean dentro(int n) {
+        return n >= 0 && n <= 2;
+    }
+
+    private static boolean sonoDentro(int rigaGrande, int colonnaGrande, int riga, int colonna) {
+        return dentro(rigaGrande) && dentro(colonnaGrande) && dentro(riga) && dentro(colonna);
+    }
+
+    /** Vero se in quel tris piccolo (numeri già controllati) si può ancora giocare: non vinto e non pieno. */
+    private boolean aperto(int rigaGrande, int colonnaGrande) {
+        Griglia<Segno> piccola = grande.get(rigaGrande, colonnaGrande);
+        if (piccola.tris() != null) return false;
+        for (int r = 0; r < 3; r++) {
+            for (int c = 0; c < 3; c++) {
+                if (piccola.get(r, c) == null) return true;   // c'è una casella vuota
+            }
+        }
+        return false;                                         // pieno senza tris
+    }
+
+    /** Il vincitore comune ai tre tris piccoli indicati, o null se non li ha vinti tutti lo stesso giocatore. */
+    private Segno linea(int r1, int c1, int r2, int c2, int r3, int c3) {
+        Segno a = getVincitore(r1, c1);
+        if (a != null && a == getVincitore(r2, c2) && a == getVincitore(r3, c3)) return a;
+        return null;
     }
 }

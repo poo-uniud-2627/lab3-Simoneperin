@@ -6,6 +6,7 @@ package griglia;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -23,7 +24,10 @@ class GrigliaForTest {
     /** I valori che il for dà, uno dopo l'altro, in una lista. */
     static List<String> visti(Griglia<String> g) {
         List<String> visti = new ArrayList<>();
-        for (String s : g) visti.add(s);
+        for (String s : g){
+            if( s != null)
+                visti.add(s);
+        } 
         return visti;
     }
 

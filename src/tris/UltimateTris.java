@@ -34,6 +34,11 @@ public class UltimateTris {
     private int mandatoRiga;
     private int mandatoColonna;
 
+    /** Chi ha vinto la partita e se è finita: cambiano solo dopo una mossa, quindi li calcoliamo in gioca()
+     *  e non a ogni domanda (isValida viene chiamata fino a 81 volte per mossa). */
+    private Segno vincitorePartita;
+    private boolean finita;
+
     /** Una partita nuova: tutte le caselle vuote, tocca a X, si gioca dove si vuole. */
     public UltimateTris() {
         grande = new Griglia<>(3, 3);
@@ -45,6 +50,8 @@ public class UltimateTris {
         turno = Segno.X;
         mandatoRiga = -1;
         mandatoColonna = -1;
+        vincitorePartita = null;
+        finita = false;
     }
 
     /** Chi deve giocare adesso: X o O. */
@@ -70,6 +77,11 @@ public class UltimateTris {
 
     /** Chi ha vinto la partita, o null se non l'ha vinta nessuno (ancora, o perché è finita pari). */
     public Segno getVincitore() {
+        return vincitorePartita;
+    }
+
+    /** Calcola chi ha vinto la partita guardando i tris piccoli. */
+    private Segno calcolaVincitore() {
         // le otto linee del tris grande: tre righe, tre colonne, due diagonali
         for (int i = 0; i < 3; i++) {
             Segno s = linea(i, 0, i, 1, i, 2);          // riga i
@@ -84,7 +96,11 @@ public class UltimateTris {
 
     /** Vero se la partita è finita: qualcuno l'ha vinta, o non resta nessuna mossa possibile. */
     public boolean isFinita() {
-        if (getVincitore() != null) return true;
+        return finita;
+    }
+
+    /** Vero se nessun tris piccolo è più aperto: non resta nessuna mossa possibile. */
+    private boolean nessunoAperto() {
         // se esiste un tris piccolo aperto c'è almeno una mossa (o nel tris mandato, o in un altro)
         for (int r = 0; r < 3; r++) {
             for (int c = 0; c < 3; c++) {
@@ -123,6 +139,8 @@ public class UltimateTris {
         mandatoRiga = riga;
         mandatoColonna = colonna;
         turno = (turno == Segno.X) ? Segno.O : Segno.X;
+        vincitorePartita = calcolaVincitore();
+        finita = vincitorePartita != null || nessunoAperto();
     }
 
     // ---- metodi di aiuto ----

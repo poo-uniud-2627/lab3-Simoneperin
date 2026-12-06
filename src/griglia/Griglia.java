@@ -39,10 +39,18 @@ public class Griglia<T> implements Iterable<T> {
 
     }
     
-    @Override 
-    public Iterator<T> iterator(){
-        Iterator<T> it = caselle.iterator();
-        return it;
+    @Override
+    public Iterator<T> iterator() {
+        List<T> piene = new ArrayList<>();
+        for (int r = 0; r < righe; r++) {
+            for (int c = 0; c < colonne ; c++) {
+                T valore = get(r, c);
+                if (valore != null) {          // salta le caselle vuote
+                    piene.add(valore);
+                }
+            }
+        }
+        return piene.iterator();
     }
 
     /** Quante righe ha la griglia. */
